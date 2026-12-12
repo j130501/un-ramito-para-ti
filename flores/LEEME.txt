@@ -1,0 +1,5 @@
+Guarda las fotos aquí, con el número del día y la extensión en minúsculas.
+Ejemplos: 13.jpg, 14.jpg, 15.jpg. También se admiten .jpeg, .webp y .png.
+Para añadir más fotos del mismo día, usa 13-2.jpg, 13-3.jpg y así sucesivamente, sin saltarte números.
+La primera foto de cada día aparece también en Mi ramito cuando se abre la casilla.
+Si falta la foto, se muestra la ilustración. Recarga la página después de publicar cambios.
