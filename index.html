@@ -484,6 +484,7 @@
       ["Pensamiento", "Sus pétalos parecen una carita. Hoy te dejo esta flor porque me acordé de ti."],
       ["Nochebuena", "El rojo de la Nochebuena completa tu ramo de diciembre."],
     ];
+    // Conservar el orden de los seis primeros productos y sus fotos para las elecciones anteriores.
     const treats = [
       "Inka Chips",
       "Gomitas de ositos",
@@ -531,6 +532,7 @@
     const detail = document.querySelector("#detail");
     const days = flowers.map((_, i) => firstDay + i);
     let picks = {},
+      rewards = {},
       opened = new Set(),
       memoryOnly = false;
 
@@ -539,14 +541,25 @@
       try {
         const data = JSON.parse(localStorage.getItem(key) || "{}");
         picks = {};
+        rewards = {};
+        let migrated = false;
         opened = new Set(days.filter((day) => data.opened?.includes(day)));
         for (const day of days) {
           const slot = data.picks?.[day];
           if ([0, 1, 2].includes(slot)) {
             picks[day] = slot;
+            const stored = data.rewards?.[day];
+            if (treats.includes(stored)) {
+              rewards[day] = stored;
+            } else {
+              // La versión original solo registraba la posición del regalo.
+              rewards[day] = treats[(day - 12 + slot) % 6];
+              migrated = true;
+            }
             opened.add(day);
           }
         }
+        if (migrated) save();
       } catch {
         memoryOnly = true;
       }
@@ -555,7 +568,7 @@
       try {
         localStorage.setItem(
           key,
-          JSON.stringify({ picks, opened: [...opened] }),
+          JSON.stringify({ picks, rewards, opened: [...opened] }),
         );
       } catch {
         memoryOnly = true;
@@ -669,6 +682,7 @@
       sync();
       if (day > today() || day in picks) return openDay(day);
       picks[day] = slot;
+      rewards[day] = prize(day, slot);
       opened.add(day);
       save();
       render();
@@ -683,6 +697,7 @@
       button.onclick = () => {
         sync();
         delete picks[day];
+        delete rewards[day];
         save();
         render();
         openDay(day);
@@ -716,14 +731,14 @@
       }
       detail.append(text);
       if (day in picks) {
-        const name = prize(day, picks[day]);
+        const name = rewards[day];
         detail.insertAdjacentHTML(
           "beforeend",
           '<p class="won">Tu antojito de hoy · <strong>' +
-            name +
             "</strong></p>",
         );
         const result = detail.querySelector(".won");
+        result.querySelector("strong").textContent = name;
         result.prepend(photoOf(name));
         result.append(undoButton(day));
       } else {
@@ -772,7 +787,7 @@
       detail.innerHTML =
         '<p class="eyebrow">Para cuando nos veamos</p><h2>La bolsita de Naysha</h2><ul></ul>';
       for (const day of days.filter((day) => day in picks)) {
-        const name = prize(day, picks[day]);
+        const name = rewards[day];
         const item = document.createElement("li");
         const label = document.createElement("div");
         label.append(day + " dic · " + name, undoButton(day));
