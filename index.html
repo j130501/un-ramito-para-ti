@@ -803,6 +803,13 @@
       "Porque hay sentimientos que todavía quiero expresarte.",
       "Y porque hoy quiero dejar de guardarme lo que siento."
     ];
+    const song = new Audio();
+    song.loop = true;
+    song.volume = 0.35;
+    song.preload = "none";
+    song.src = "musica.mp3";
+    let playingSong = false;
+    let requestId = 0;
     let music;
     let timer;
     let beat = 0;
@@ -823,6 +830,9 @@
       beat = (beat + 1) % melody.length;
     }
     function stopMusic() {
+      requestId++;
+      if (playingSong) song.pause();
+      playingSong = false;
       clearInterval(timer);
       timer = null;
       if (music) music.close().catch(() => {});
@@ -830,11 +840,30 @@
     }
     function toggleMusic() {
       const control = detail.querySelector(".music");
-      if (music) {
+      if (playingSong || music) {
         stopMusic();
         control.textContent = "♫ Activar música";
         return;
       }
+      const request = ++requestId;
+      playingSong = true;
+      control.textContent = "♫ Pausar música";
+      const voice = detail.querySelector("audio");
+      if (voice && !voice.paused) voice.pause();
+      function fallback(error) {
+        if (request !== requestId || !playingSong) return;
+        playingSong = false;
+        if (error?.name === "NotAllowedError") {
+          control.textContent = "♫ Activar música";
+          return;
+        }
+        playOriginalMusic(control);
+      }
+      song.onerror = fallback;
+      if (song.error) song.load();
+      song.play().catch(fallback);
+    }
+    function playOriginalMusic(control) {
       try {
         const Context = window.AudioContext || window.webkitAudioContext;
         music = new Context();
@@ -936,7 +965,7 @@
       voice.onloadedmetadata = () => voice.hidden = false;
       voice.onerror = () => voice.remove();
       voice.onplay = () => {
-        if (music) toggleMusic();
+        if (music || playingSong) toggleMusic();
       };
       detail.querySelector(".paper h2").after(voice);
       voice.src = "voz-18.mp3";
